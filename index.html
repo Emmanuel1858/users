@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RSVP Users</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #800020;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      margin-bottom: 15px;
+    }
+
+    .search-box input {
+      padding: 10px;
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      background: #800020;
+      color: #fff;
+    }
+
+    tr:hover {
+      background: #f9f9f9;
+    }
+
+    .guest-yes {
+      color: green;
+      font-weight: bold;
+    }
+
+    .guest-no {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>RSVP Users</h1>
+
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search by name or number...">
+  </div>
+
+  <table id="usersTable">
+    <thead>
+      <tr>
+        <th>Full Name</th>
+        <th>Number</th>
+        <th>Coming With Guest</th>
+      </tr>
+    </thead>
+    <tbody id="usersBody">
+      <tr><td colspan="3">Loading...</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    const API_URL = "https://zinter-coming-soon-api.onrender.com/api/v1/users";
+    const usersBody = document.getElementById("usersBody");
+    const searchInput = document.getElementById("search");
+    let users = [];
+
+    // Fetch users from backend
+    async function fetchUsers() {
+      try {
+        const response = await fetch(API_URL);
+        const result = await response.json();
+
+        if (result.status) {
+          users = result.data;
+          renderUsers(users);
+        } else {
+          usersBody.innerHTML = `<tr><td colspan="3">${result.message}</td></tr>`;
+        }
+      } catch (error) {
+        console.error("Error fetching users:", error);
+        usersBody.innerHTML = `<tr><td colspan="3">Failed to load users.</td></tr>`;
+      }
+    }
+
+    // Render users into the table
+    function renderUsers(data) {
+      if (!data.length) {
+        usersBody.innerHTML = `<tr><td colspan="3">No users found.</td></tr>`;
+        return;
+      }
+
+      usersBody.innerHTML = data.map(user => `
+        <tr>
+          <td>${user.fullname}</td>
+          <td>${user.number}</td>
+          <td class="${user.comingWithGuest ? 'guest-yes' : 'guest-no'}">
+            ${user.comingWithGuest ? 'Yes' : 'No'}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // Search filter
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.toLowerCase();
+      const filtered = users.filter(u =>
+        u.fullname.toLowerCase().includes(q) ||
+        u.number.toLowerCase().includes(q)
+      );
+      renderUsers(filtered);
+    });
+
+    // Initial load
+    fetchUsers();
+  </script>
+</body>
+</html>
